@@ -1,0 +1,6 @@
+#!/bin/sh
+# The CLI, using the same data as the web UI.
+export PYTHONPATH=/media/usb/mbdeploy/lib
+export MIKROBOX_DEPLOY_DATA="${MIKROBOX_DEPLOY_DATA:-/media/usb/mbdeploy/data}"
+export MIKROBOX_DEPLOY_MACTELNET=/media/usb/mbdeploy/bin/mactelnet
+exec python3 -m mikrobox.deploy "$@"

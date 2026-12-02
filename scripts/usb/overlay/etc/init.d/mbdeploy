@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+# Mikrobox Deploy web UI and API
+name="mbdeploy"
+description="Mikrobox Deploy"
+command="/usr/bin/python3"
+command_args="-m mikrobox.deploy serve --host ${MBDEPLOY_HOST:-0.0.0.0} --port ${MBDEPLOY_PORT:-80}"
+command_background=true
+pidfile="/run/mbdeploy.pid"
+output_log="/var/log/mbdeploy.log"
+error_log="/var/log/mbdeploy.log"
+
+depend() {
+  need net localmount
+  after firewall
+}
+
+# The stick is mounted read-only at boot; data lives on it, so make sure it is at
+# /media/usb and writable.
+mount_stick() {
+  dev="$(findfs LABEL=MBDEPLOY 2>/dev/null)" || { eerror "USB stick labelled MBDEPLOY not found"; return 1; }
+  if ! grep -q " /media/usb " /proc/mounts; then
+    cur="$(awk -v d="$dev" '$1==d {print $2; exit}' /proc/mounts)"
+    mkdir -p /media/usb
+    if [ -n "$cur" ]; then mount --bind "$cur" /media/usb; else mount -t vfat "$dev" /media/usb; fi
+  fi
+  mount -o remount,rw /media/usb
+}
+
+start_pre() {
+  mount_stick || return 1
+  export PYTHONPATH=/media/usb/mbdeploy/lib
+  export MIKROBOX_DEPLOY_DATA="${MBDEPLOY_DATA:-/media/usb/mbdeploy/data}"
+  export MIKROBOX_DEPLOY_MACTELNET=/media/usb/mbdeploy/bin/mactelnet
+  [ -n "${MBDEPLOY_PASSWORD:-}" ] && export MIKROBOX_DEPLOY_PASSWORD="$MBDEPLOY_PASSWORD"
+  mkdir -p "$MIKROBOX_DEPLOY_DATA"
+}

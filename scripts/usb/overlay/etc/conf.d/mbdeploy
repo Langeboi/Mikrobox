@@ -1,0 +1,6 @@
+# Settings for the Mikrobox Deploy service. Save changes with: lbu commit
+MBDEPLOY_PORT=80
+# Uncomment to require a password in the web UI (any username).
+#MBDEPLOY_PASSWORD=changeme
+# Where devices, templates, backups and logs live. On the stick, so they survive a reboot.
+MBDEPLOY_DATA=/media/usb/mbdeploy/data
