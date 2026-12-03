@@ -69,7 +69,7 @@ chmod -R u+w "$STAGE"
 rm -rf "$STAGE/boot/syslinux/isolinux.bin" "$STAGE/boot/syslinux/boot.cat"
 
 echo "==> Offline package repository"
-PKGS="python3 openssh git nano chrony tzdata usbutils libcrypto3"
+PKGS="python3 openssh git nano chrony tzdata usbutils libcrypto3 libintl"
 REPODIR="$STAGE/mbrepo/$ARCH"
 mkdir -p "$REPODIR"
 apk update >/dev/null
@@ -90,7 +90,7 @@ cp "$REPO"/scripts/usb/examples/* "$STAGE/mbdeploy/data/templates/"
 
 echo "==> MAC-Telnet client"
 git clone --quiet --depth 1 --branch "$MACTELNET_REF" https://github.com/haakonnessjoen/MAC-Telnet "$WORK/mactelnet"
-(cd "$WORK/mactelnet" && ./autogen.sh >build.log 2>&1 && ./configure --quiet --disable-nls >>build.log 2>&1 \
+(cd "$WORK/mactelnet" && ./autogen.sh >build.log 2>&1 && LIBS=-lintl ./configure --quiet --disable-nls >>build.log 2>&1 \
   && make >>build.log 2>&1) || { tail -n 60 "$WORK/mactelnet/build.log"; exit 1; }
 cp "$WORK/mactelnet/src/mactelnet" "$STAGE/mbdeploy/bin/"
 cp "$WORK/mactelnet/LICENSE" "$STAGE/mbdeploy/bin/mactelnet-LICENSE"
