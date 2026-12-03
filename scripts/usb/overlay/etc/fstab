@@ -1,1 +1,1 @@
-LABEL=MBDEPLOY	/media/usb	vfat	noauto,ro	0 0
+/dev/usbdisk	/media/usb	vfat	noauto,ro	0 0

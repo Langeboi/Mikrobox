@@ -6,8 +6,9 @@ configs and factory reset devices. It has a web UI and a CLI (`mbdeploy`).
 
 **Not tested on real hardware yet.** The login flows, config push, backup and reset logic
 are covered by tests against scripted fake consoles for each vendor, and the web UI was
-checked in a browser, but no real switch has been configured with it. The USB image build
-script has not been run end to end. Expect to adjust prompts and timeouts on first use.
+checked in a browser, but no real switch has been configured with it. The USB image is
+boot-tested in QEMU by CI, not yet on real hardware. Expect to adjust prompts and timeouts
+on first use.
 
 ## What it supports
 
@@ -105,22 +106,36 @@ mbdeploy serve --port 8080                      # the web UI
 
 ## The USB stick
 
+The whole thing is one image you flash onto a USB stick (1.5 GB or bigger). It boots any
+x86-64 PC (BIOS or UEFI) straight into Mikrobox Deploy, runs from RAM, needs no internet,
+and keeps devices, templates, backups and logs on the stick.
+
+**Download:** GitHub builds the image on every push and boot-tests it in a virtual machine.
+Get `mbdeploy-usb.img.xz` from the
+[Releases page](https://github.com/Langeboi/Mikrobox/releases) (`usb-main` once merged,
+`usb-deploy-server` for this branch).
+
+**Flash:** open it in [balenaEtcher](https://etcher.balena.io/) or Raspberry Pi Imager (both
+take the `.xz` as is), pick the stick, flash. Or on Linux:
+
 ```
-sudo ./scripts/usb/build-image.sh                 # makes mbdeploy-usb.img (2 GiB)
-sudo dd if=mbdeploy-usb.img of=/dev/sdX bs=4M conv=fsync status=progress
-# or straight to a stick (erases it):
-sudo ./scripts/usb/build-image.sh --device /dev/sdX
+xz -dc mbdeploy-usb.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-It needs Docker (the build runs in an Alpine container) or an Alpine machine. The stick boots
-Alpine Linux in diskless mode on BIOS and UEFI PCs, runs entirely from RAM, and keeps
-devices, templates, backups and logs in `mbdeploy/data` on the stick.
-
-- Web UI on port 80: `http://10.99.99.1` (fixed address on eth0) or the DHCP address.
-- Log in on the console as `root` (no password at first). Set one with `passwd`, then
-  `lbu commit` to save it to the stick.
+**Use:** boot a PC or laptop from the stick and plug it into your network or devices.
+- Web UI on port 80: `http://10.99.99.1` (fixed address on eth0) or the DHCP address shown
+  on the screen.
+- Log in on the screen as `root` (no password at first) for the `mbdeploy` CLI. Set a
+  password with `passwd`, then `lbu commit` to save it to the stick.
 - Require a web UI password by setting `MBDEPLOY_PASSWORD` in `/etc/conf.d/mbdeploy`,
   then `lbu commit` and `rc-service mbdeploy restart`.
+
+**Build it yourself** (needs Docker, no root):
+
+```
+./scripts/usb/build-image.sh                   # -> mbdeploy-usb.img
+./scripts/usb/boot-test.sh mbdeploy-usb.img    # boots it in QEMU and checks the web UI
+```
 
 ## Security notes
 

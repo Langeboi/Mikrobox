@@ -1,0 +1,69 @@
+name: USB image
+
+on:
+  push:
+    branches: [main, deploy-server]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e '.[dev]'
+      - run: pytest -q
+
+  image:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: ./scripts/usb/build-image.sh --out out/mbdeploy-usb.img
+
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq qemu-system-x86 ovmf >/dev/null
+          sudo chmod 666 /dev/kvm || true
+
+      - name: Boot test (BIOS)
+        run: LOG=out/boot-bios.log ./scripts/usb/boot-test.sh out/mbdeploy-usb.img bios
+
+      - name: Boot test (UEFI)
+        run: PORT=8081 LOG=out/boot-uefi.log ./scripts/usb/boot-test.sh out/mbdeploy-usb.img uefi
+
+      - name: Compress
+        run: |
+          cd out
+          xz -T0 -6 -k mbdeploy-usb.img
+          sha256sum mbdeploy-usb.img.xz > mbdeploy-usb.img.xz.sha256
+          ls -la
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mbdeploy-usb
+          path: |
+            out/mbdeploy-usb.img.xz
+            out/mbdeploy-usb.img.xz.sha256
+            out/boot-*.log
+
+      - name: Publish as a download
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="usb-${GITHUB_REF_NAME//\//-}"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" out/mbdeploy-usb.img.xz out/mbdeploy-usb.img.xz.sha256 \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Mikrobox Deploy USB image ($GITHUB_REF_NAME, ${GITHUB_SHA::7})" \
+            --notes "Flash mbdeploy-usb.img.xz onto a USB stick (1.5 GB or bigger) with balenaEtcher or Raspberry Pi Imager, or: xz -dc mbdeploy-usb.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress. Boot a PC from it, then open http://10.99.99.1 or the address shown on screen. Built from ${GITHUB_SHA}."
