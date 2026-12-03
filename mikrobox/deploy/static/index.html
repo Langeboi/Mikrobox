@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mikrobox Deploy</title>
+<link rel="stylesheet" href="/static/vendor/xterm.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f5,#1b1d1f);--panel:light-dark(#fff,#24272a);--ink:light-dark(#1f2328,#e3e6e8);--mut:light-dark(#68707a,#9aa1a8);--line:light-dark(#d0d4d8,#3a3f44);--head:light-dark(#eef0f2,#2c3034);--side:#263445;--sideink:#c9d3dd;--acc:#3892d4;--sel:light-dark(#dcecf9,#23415a);--ok:#21a336;--bad:#d9342b;--warn:#e09b17;--run:#3892d4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:grid;grid-template-rows:44px minmax(0,1fr);grid-template-columns:200px minmax(0,1fr);overflow:hidden}
+header{grid-column:1/-1;background:var(--side);color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid #1a2431}
+header b{font-size:15px;font-weight:600}header .ver{color:var(--sideink);font-size:12px}header .sp{flex:1}
+aside{background:var(--side);color:var(--sideink);overflow-y:auto;padding:8px 0}
+aside a{display:flex;align-items:center;gap:9px;color:inherit;text-decoration:none;padding:9px 16px;border-left:3px solid transparent}
+aside a:hover{background:#2e3e52;color:#fff}aside a.on{background:#33475e;color:#fff;border-left-color:var(--acc)}
+aside svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7}
+aside .grp{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#8a99a8;padding:12px 16px 4px}
+main{overflow:auto;padding:12px}
+.screen{display:none}.screen.on{display:block}
+.pane{background:var(--panel);border:1px solid var(--line);margin-bottom:12px}
+.pane>h2{margin:0;font-size:13px;font-weight:600;background:var(--head);border-bottom:1px solid var(--line);padding:7px 10px}
+.tb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tb .sp{flex:1}
+.body{padding:10px}
+button,.btn{font:inherit;min-height:28px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:3px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.danger{color:var(--bad)}button.danger.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,aside a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-weight:600;background:var(--head);border-bottom:1px solid var(--line);padding:5px 8px;white-space:nowrap}
+td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:hover{background:color-mix(in srgb,var(--sel) 50%,transparent)}tr.sel{background:var(--sel)!important}
+.scroll{overflow-x:auto}
+.mono{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-size:12px}
+.st{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.st i{width:9px;height:9px;border-radius:50%;background:var(--mut)}
+.st.ok i{background:var(--ok)}.st.failed i{background:var(--bad)}.st.running i{background:var(--run)}.st.waiting i{background:var(--warn)}
+.st.failed{color:var(--bad)}
+.muted{color:var(--mut)}.err{color:var(--bad);white-space:pre-wrap;margin:6px 0 0}.okmsg{color:var(--ok)}
+.hidden{display:none!important}
+form.f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:center;max-width:760px}
+form.f label{color:var(--mut);text-align:right}
+form.f .full{grid-column:2}
+input,select,textarea{font:inherit;padding:4px 7px;min-height:28px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--ink);width:100%}
+input[type=checkbox],input[type=radio]{width:auto;min-height:0}
+textarea{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea[readonly]{background:var(--bg)}
+.radios{display:flex;flex-wrap:wrap;gap:4px 16px}.radios label{color:var(--ink)!important;text-align:left!important;display:flex;gap:5px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:4px}.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:var(--bg)}.chip.on{background:var(--sel);border-color:var(--acc)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.log{background:#111;color:#d4d4d4;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow:auto;height:340px;margin:0;padding:8px}
+.banner{background:color-mix(in srgb,var(--warn) 18%,var(--panel));border:1px solid var(--warn);padding:8px 10px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+dialog{border:1px solid var(--line);padding:0;background:var(--panel);color:var(--ink);width:min(720px,96vw);border-radius:4px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog .title{background:var(--side);color:#fff;padding:7px 10px;display:flex;align-items:center;gap:8px}dialog .title span{flex:1;font-weight:600}
+dialog .title button{background:transparent;color:#fff;border-color:#4b5d72;min-height:24px}
+dialog .body{max-height:75vh;overflow:auto}
+#dlg-term{width:min(1100px,98vw)}
+#term{height:min(560px,70vh);background:#000;padding:4px}
+.foot{display:flex;gap:6px;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line);background:var(--head)}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:44px auto minmax(0,1fr)}aside{display:flex;overflow-x:auto;padding:0}aside .grp{display:none}aside a{border-left:0;border-bottom:3px solid transparent;white-space:nowrap}aside a.on{border-bottom-color:var(--acc)}.cols{grid-template-columns:minmax(0,1fr)}form.f{grid-template-columns:minmax(0,1fr)}form.f label{text-align:left}form.f .full{grid-column:1}}
+</style></head><body>
+<header><b>Mikrobox Deploy</b><span class="ver" id="hostname"></span><span class="sp"></span><span class="ver" id="clock"></span></header>
+<aside id="nav">
+<div class="grp">Deployment</div>
+<a href="#jobs"><svg viewBox="0 0 16 16"><path d="M2 3h12M2 8h12M2 13h8"/></svg>Jobs</a>
+<a href="#new-job"><svg viewBox="0 0 16 16"><path d="M8 2v12M2 8h12"/></svg>New bulk job</a>
+<div class="grp">Inventory</div>
+<a href="#devices"><svg viewBox="0 0 16 16"><rect x="1.5" y="4" width="13" height="8" rx="1"/><path d="M4 8h1M7 8h1M10 8h1"/></svg>Devices</a>
+<a href="#templates"><svg viewBox="0 0 16 16"><path d="M3 1.5h7l3 3v10H3z"/><path d="M5 7h6M5 10h6"/></svg>Templates</a>
+<a href="#hardware"><svg viewBox="0 0 16 16"><path d="M5 2v4M11 2v4M3 6h10v3a5 5 0 0 1-10 0zM8 14v1"/></svg>Ports &amp; discovery</a>
+</aside>
+<main>
+
+<section class="screen" id="s-jobs">
+<div class="banner hidden" id="job-wait"><span id="job-wait-text"></span><button class="pri" id="btn-resume">Next device is plugged in, continue</button></div>
+<div class="pane"><h2>Jobs</h2>
+<div class="scroll"><table><thead><tr><th>ID</th><th>Started</th><th>Action</th><th>Devices</th><th>Mode</th><th>Status</th></tr></thead><tbody id="joblist"></tbody></table></div></div>
+<div class="pane hidden" id="job-pane"><h2 id="job-title">Job</h2>
+<div class="tb"><span id="job-sub" class="muted"></span><span class="sp"></span><span id="job-actions"></span></div>
+<div class="scroll"><table><thead><tr><th>#</th><th>Device</th><th>Connection</th><th>Template</th><th>Status</th><th>Message</th><th></th></tr></thead><tbody id="items"></tbody></table></div></div>
+<div class="pane hidden" id="log-pane"><h2 id="log-title">Log</h2><pre class="log" id="log"></pre></div>
+</section>
+
+<section class="screen" id="s-new-job">
+<div class="cols">
+<div class="pane"><h2>New bulk job</h2><div class="body">
+<form class="f" id="jobform">
+<label>Action</label><div class="radios"><label><input type="radio" name="action" value="deploy" checked> Deploy config</label><label><input type="radio" name="action" value="reset"> Factory reset</label><label><input type="radio" name="action" value="backup"> Backup config</label></div>
+<label for="f-platform">Device type</label><select id="f-platform"></select>
+<label for="f-model">Model</label><input id="f-model" placeholder="optional, e.g. hAP ax2">
+<label for="f-count">Count</label><input id="f-count" type="number" value="1" min="1" max="256">
+<label for="f-name">Name pattern</label><input id="f-name" value="device-{n:02}">
+<label for="f-template" class="deploy-only">Template</label><div class="deploy-only" style="display:flex;gap:6px"><select id="f-template" style="flex:1"></select><button type="button" id="btn-change" title="Edit a copy; the original stays unchanged">Change</button></div>
+<span class="deploy-only"></span><span class="deploy-only muted" id="tpl-hint"></span>
+<label class="backup-only hidden">Backup options</label><div class="backup-only hidden radios"><label><input type="checkbox" id="f-resetafter"> Then factory reset (only after the backup is saved and checked)</label><label><input type="checkbox" id="f-templatize"> Save hostname as {{name}}</label></div>
+<label class="reset-only hidden">Reset options</label><div class="reset-only hidden radios"><label><input type="checkbox" id="f-keepdef"> Keep default config (MikroTik)</label><label><input type="checkbox" id="f-keepusers"> Keep users (MikroTik)</label></div>
+<label for="f-vars">Values</label><textarea id="f-vars" rows="3" placeholder="mgmt_ip=10.20.99.{10+n}&#10;gateway=10.20.99.1"></textarea>
+<label>Connect over</label><div class="radios" id="f-transport"><label><input type="radio" name="tr" value="serial" checked> Serial</label><label><input type="radio" name="tr" value="ssh"> SSH</label><label id="mac-opt"><input type="radio" name="tr" value="mac"> MAC-Telnet</label></div>
+<label for="f-targets">Targets</label><div><div class="chips" id="f-chips"></div><textarea id="f-targets" rows="3" style="margin-top:4px" placeholder="one per line"></textarea><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button type="button" id="btn-scan">Scan</button><span class="muted" id="tgt-hint"></span></div></div>
+<label for="f-user">Username</label><input id="f-user" value="admin" autocomplete="off">
+<label for="f-pass">Password</label><input id="f-pass" type="password" placeholder="blank on factory default" autocomplete="off">
+<label for="f-newpass">New password</label><input id="f-newpass" type="password" placeholder="if the device forces a change on first login" autocomplete="off">
+<label for="f-enable">Enable password</label><input id="f-enable" type="password" placeholder="Cisco, Aruba AOS-S, Dell N-series" autocomplete="off">
+<label>Run</label><div class="radios"><label><input type="radio" name="mode" value="parallel" checked> All at once</label><label><input type="radio" name="mode" value="sequential"> One at a time</label><label><input type="radio" name="mode" value="wait"> One at a time, wait for me</label></div>
+<span></span><label style="text-align:left;color:var(--ink)"><input type="checkbox" id="f-continue"> Keep going after an error</label>
+<span></span><div style="display:flex;gap:6px"><button class="pri" type="submit" id="btn-start">Start</button><button type="button" id="btn-dry">Dry run</button></div>
+<span></span><p class="err" id="job-err"></p>
+</form></div></div>
+<div class="pane"><h2>Preview</h2><div class="scroll"><table><thead><tr><th>#</th><th>Name</th><th>Target</th></tr></thead><tbody id="prev"></tbody></table></div></div>
+</div>
+</section>
+
+<section class="screen" id="s-devices">
+<div class="pane"><h2>Devices</h2>
+<div class="tb"><button class="pri" id="btn-adddev">Add</button><button id="btn-dev-edit" disabled>Edit</button><button id="btn-dev-console" disabled>Console</button><button id="btn-dev-deploy" disabled>Deploy</button><button id="btn-dev-backup" disabled>Backup</button><button id="btn-dev-backupreset" class="danger" disabled>Backup + reset</button><button class="danger" id="btn-dev-reset" disabled>Factory reset</button><button class="danger" id="btn-dev-del" disabled>Remove</button><span class="sp"></span><span class="muted" id="dev-sub"></span></div>
+<div class="scroll"><table><thead><tr><th style="width:24px"><input type="checkbox" id="dev-all"></th><th>Name</th><th>Type</th><th>Model</th><th>Connection</th><th>Template</th><th>Last result</th></tr></thead><tbody id="devs"></tbody></table></div>
+<p class="err" id="dev-err" style="padding:0 10px 8px"></p></div>
+</section>
+
+<section class="screen" id="s-templates">
+<div class="cols" style="grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)">
+<div class="pane"><h2>Templates</h2>
+<div class="tb"><button class="pri" id="btn-newtpl">Create</button><button id="btn-import">Import Oxidized</button></div>
+<div class="scroll"><table><thead><tr><th>Name</th><th>Type</th><th>Fields</th></tr></thead><tbody id="tpls"></tbody></table></div></div>
+<div class="pane"><h2 id="tpl-name">No template selected</h2>
+<div class="tb"><button class="pri" id="btn-tplchange" disabled title="Edit a copy; the original stays unchanged">Change</button><button class="pri hidden" id="btn-tplsave">Save</button>
+<label class="muted" for="tpl-platform">Type</label><select id="tpl-platform" style="width:auto" disabled></select><span class="sp"></span><button class="danger" id="btn-tpldel" disabled>Delete</button></div>
+<div class="body"><p class="muted" id="tpl-origin" style="margin:0 0 6px"></p>
+<textarea id="tpl-text" spellcheck="false" readonly rows="24"></textarea>
+<p class="muted" id="tpl-fields"></p><p class="err" id="tpl-err"></p></div></div>
+</div>
+</section>
+
+<section class="screen" id="s-hardware">
+<div class="cols">
+<div class="pane"><h2>Serial ports</h2><div class="tb"><button id="btn-ports">Refresh</button></div>
+<div class="scroll"><table><thead><tr><th>Port</th><th></th></tr></thead><tbody id="ports"></tbody></table></div></div>
+<div class="pane"><h2>MikroTik neighbours (MNDP)</h2><div class="tb"><button id="btn-discover">Discover (5 s)</button></div>
+<div class="scroll"><table><thead><tr><th>MAC</th><th>Identity</th><th>Board</th><th>Version</th><th>IPv4</th><th></th></tr></thead><tbody id="disc"></tbody></table></div></div>
+</div>
+</section>
+</main>
+
+<dialog id="dlg-dev"><div class="title"><span id="dev-dlg-title">Device</span><button type="button" data-close>✕</button></div>
+<form class="f body" id="devform" style="padding:12px">
+<label for="d-name">Name</label><input id="d-name" required>
+<label for="d-platform">Type</label><select id="d-platform"></select>
+<label for="d-model">Model</label><input id="d-model">
+<label for="d-transport">Connect over</label><select id="d-transport"><option value="serial">Serial</option><option value="ssh">SSH</option><option value="mac">MAC-Telnet</option></select>
+<label for="d-addr">Address</label><input id="d-addr" required placeholder="/dev/ttyUSB0, host[:port] or MAC">
+<label for="d-baud">Baud</label><input id="d-baud" type="number" value="115200">
+<label for="d-user">Username</label><input id="d-user" value="admin">
+<label for="d-pass">Password</label><input id="d-pass" type="password" placeholder="blank keeps the stored one">
+<label for="d-newpass">New password</label><input id="d-newpass" type="password">
+<label for="d-enable">Enable password</label><input id="d-enable" type="password">
+<label for="d-template">Template</label><select id="d-template"></select>
+<label for="d-vars">Values</label><textarea id="d-vars" rows="3" placeholder="key=value per line"></textarea>
+<span></span><p class="err" id="devdlg-err"></p>
+</form>
+<div class="foot"><button type="button" data-close>Cancel</button><button class="pri" type="submit" form="devform">OK</button></div></dialog>
+
+<dialog id="dlg-import"><div class="title"><span>Import Oxidized backups</span><button type="button" data-close>✕</button></div>
+<form class="f body" id="impform" style="padding:12px">
+<span></span><p class="muted" style="margin:0">Each backup becomes a template named after the device. The type comes from router.db (name:model) when it is in the folder or repo.</p>
+<label for="i-source">Folder or git URL</label><input id="i-source" placeholder="/media/usb/oxidized or https://git.example.net/oxidized.git">
+<label for="i-file">Or upload</label><input id="i-file" type="file" accept=".tar,.gz,.tgz,.zip">
+<label for="i-default">Unknown model</label><select id="i-default"></select>
+<label for="i-prefix">Name prefix</label><input id="i-prefix" placeholder="optional, e.g. ox-">
+<span></span><label style="text-align:left;color:var(--ink)"><input type="checkbox" id="i-host" checked> Replace the hostname with {{name}}</label>
+<span></span><label style="text-align:left;color:var(--ink)"><input type="checkbox" id="i-over"> Overwrite templates with the same name</label>
+<span></span><pre class="log hidden" id="imp-out" style="height:180px"></pre>
+<span></span><p class="err" id="imp-err"></p>
+</form>
+<div class="foot"><button type="button" data-close>Close</button><button class="pri" type="submit" form="impform" id="btn-impgo">Import</button></div></dialog>
+
+<dialog id="dlg-term"><div class="title"><span id="term-title">Console</span><span class="ver" id="term-state" style="flex:none;font-weight:400"></span><button type="button" id="term-close">✕</button></div>
+<div id="term"></div></dialog>
+
+<script src="/static/vendor/xterm.js"></script>
+<script src="/static/vendor/addon-fit.js"></script>
+<script src="/static/app.js"></script>
+</body></html>

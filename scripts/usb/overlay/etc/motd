@@ -1,0 +1,8 @@
+
+  Mikrobox Deploy
+  Web UI:  http://10.99.99.1  (or this box's DHCP address, see: ip -4 addr)
+  CLI:     mbdeploy --help
+
+  Set a root password with 'passwd', then save system changes with 'lbu commit'.
+  Devices, templates, backups and logs are saved on the stick automatically.
+

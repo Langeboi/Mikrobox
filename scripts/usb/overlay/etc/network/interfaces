@@ -1,0 +1,8 @@
+auto lo
+iface lo inet loopback
+
+# DHCP if there is a server, plus a fixed address you can always reach the UI on.
+auto eth0
+iface eth0 inet dhcp
+iface eth0 inet static
+	address 10.99.99.1/24

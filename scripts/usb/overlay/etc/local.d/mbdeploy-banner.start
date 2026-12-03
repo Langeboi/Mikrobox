@@ -1,0 +1,10 @@
+#!/bin/sh
+# Show where the web UI is on the screen the box is plugged into.
+ip4="$(ip -4 -o addr show eth0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | tr '\n' ' ')"
+{
+  echo
+  echo "  Mikrobox Deploy is running."
+  echo "  Web UI:  http://${ip4:-10.99.99.1}"
+  echo "  CLI:     log in as root and run: mbdeploy --help"
+  echo
+} > /dev/tty1 2>/dev/null || true

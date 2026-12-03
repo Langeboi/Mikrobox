@@ -1,5 +1,9 @@
 # Mikrobox
 
+> **Also in this repo: [Mikrobox Deploy](docs/deploy.md)**, a USB-stick deployment server that
+> pushes, backs up and resets configs on MikroTik, FortiGate, Cisco, Aruba and Dell gear over
+> SSH, serial or MAC-Telnet, with a web UI and a CLI.
+
 A virtual lab for MikroTik CHR routers, run on a Linux VM and driven from the browser.
 Think GNS3 or EVE-NG, but only for RouterOS, with the CHR image installed for you.
 
