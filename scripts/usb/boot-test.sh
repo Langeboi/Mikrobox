@@ -31,7 +31,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   if out="$(curl -fsS --max-time 5 "http://127.0.0.1:$PORT/api/platforms" 2>/dev/null)"; then
     echo "Web UI is up after $(( TIMEOUT - (end - $(date +%s)) ))s ($FIRMWARE):"
     echo "$out" | head -c 300; echo
-    curl -fsS --max-time 5 "http://127.0.0.1:$PORT/" | grep -q "Mikrobox Deploy" && echo "Index page OK"
+    curl -fsS --max-time 5 "http://127.0.0.1:$PORT/" | grep -c "Mikrobox Deploy" >/dev/null && echo "Index page OK"
     curl -fsS --max-time 5 "http://127.0.0.1:$PORT/api/templates" && echo
     exit 0
   fi

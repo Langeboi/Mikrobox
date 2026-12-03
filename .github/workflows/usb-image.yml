@@ -44,7 +44,7 @@ jobs:
       - name: Compress
         run: |
           cd out
-          xz -T0 -6 -k mbdeploy-usb.img
+          xz -T0 -6 -c mbdeploy-usb.img > mbdeploy-usb.img.xz
           sha256sum mbdeploy-usb.img.xz > mbdeploy-usb.img.xz.sha256
           ls -la
 
