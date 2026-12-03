@@ -52,7 +52,7 @@ BRANCH="v$(echo "$RELEASE" | cut -d. -f1,2)"    # e.g. v3.22
 echo "==> Alpine $RELEASE ($ARCH)"
 
 apk add --no-cache syslinux dosfstools mtools sfdisk xorriso curl abuild \
-  python3 py3-pip build-base autoconf automake libtool gettext-dev openssl-dev linux-headers git >/dev/null
+  python3 py3-pip build-base autoconf automake libtool gettext-dev openssl-dev linux-headers bsd-compat-headers git >/dev/null
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
@@ -90,7 +90,8 @@ cp "$REPO"/scripts/usb/examples/* "$STAGE/mbdeploy/data/templates/"
 
 echo "==> MAC-Telnet client"
 git clone --quiet --depth 1 --branch "$MACTELNET_REF" https://github.com/haakonnessjoen/MAC-Telnet "$WORK/mactelnet"
-(cd "$WORK/mactelnet" && ./autogen.sh >/dev/null 2>&1 && ./configure --quiet >/dev/null && make -s >/dev/null 2>&1)
+(cd "$WORK/mactelnet" && ./autogen.sh >build.log 2>&1 && ./configure --quiet --disable-nls >>build.log 2>&1 \
+  && make >>build.log 2>&1) || { tail -n 60 "$WORK/mactelnet/build.log"; exit 1; }
 cp "$WORK/mactelnet/src/mactelnet" "$STAGE/mbdeploy/bin/"
 cp "$WORK/mactelnet/LICENSE" "$STAGE/mbdeploy/bin/mactelnet-LICENSE"
 
